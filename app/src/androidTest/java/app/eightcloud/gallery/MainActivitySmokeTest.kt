@@ -183,18 +183,12 @@ class MainActivitySmokeTest {
             }
             composeRule.onNodeWithContentDescription("Add favorite").performClick()
             composeRule.onNodeWithContentDescription("Remove favorite").assertIsDisplayed()
-            val shot = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-                .uiAutomation.takeScreenshot()
-            val cv = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "ui-favorite-grid.png")
-                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/8cg-ui")
-            }
-            context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv)?.let { u ->
-                context.contentResolver.openOutputStream(u)?.use {
-                    shot.compress(Bitmap.CompressFormat.PNG, 100, it)
-                }
-            }
+            // screencap to /sdcard/8cg-ui (.nomedia): a MediaStore screenshot here leaked into
+            // later tests' grid and broke appStarts_showsTitleAndGrid depending on test order.
+            val ua = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
+            java.io.FileInputStream(ua.executeShellCommand("mkdir -p /sdcard/8cg-ui").fileDescriptor).use { it.readBytes() }
+            java.io.FileInputStream(ua.executeShellCommand("touch /sdcard/8cg-ui/.nomedia").fileDescriptor).use { it.readBytes() }
+            java.io.FileInputStream(ua.executeShellCommand("screencap -p /sdcard/8cg-ui/ui-favorite-grid.png").fileDescriptor).use { it.readBytes() }
             composeRule.onNodeWithContentDescription("Remove favorite").performClick()
             composeRule.onNodeWithContentDescription("Add favorite").assertIsDisplayed()
         } finally {
