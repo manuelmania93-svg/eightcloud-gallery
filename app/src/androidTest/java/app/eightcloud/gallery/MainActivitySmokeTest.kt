@@ -197,6 +197,48 @@ class MainActivitySmokeTest {
     }
 
     @Test
+    fun viewModeTabShowsMonthGroupedDenseGrid() {
+        val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
+        val now = System.currentTimeMillis()
+        val a = insertTestImage("ViewModeA.png", now)
+        val b = insertTestImage("ViewModeB.png", now - 1000)
+        fun shot(name: String) {
+            val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
+            ua.executeShellCommand("mkdir -p /sdcard/8cg-ui").close()
+            java.io.FileInputStream(ua.executeShellCommand("touch /sdcard/8cg-ui/.nomedia").fileDescriptor).use { it.readBytes() }
+            val pfd = ua.executeShellCommand("screencap -p /sdcard/8cg-ui/$name")
+            java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+            pfd.close()
+        }
+        try {
+            composeRule.activityRule.scenario.onActivity { activity ->
+                ViewModelProvider(activity)[GalleryViewModel::class.java].loadMedia()
+            }
+            Thread.sleep(3000)
+            shot("ui-view-mode-start.png")
+            composeRule.waitUntil(timeoutMillis = 15000) {
+                composeRule.onAllNodesWithText("View").fetchSemanticsNodes().isNotEmpty()
+            }
+            shot("ui-view-mode-before-click.png")
+            composeRule.onNodeWithText("View").performClick()
+            Thread.sleep(1500)
+            shot("ui-view-mode-after-click.png")
+            composeRule.waitUntil(timeoutMillis = 10000) {
+                composeRule.onAllNodesWithText("This month").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.waitUntil(timeoutMillis = 15000) {
+                composeRule.onAllNodesWithContentDescription("ViewModeA.png").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Collection").assertIsDisplayed()
+            Thread.sleep(1500)
+            shot("ui-view-mode.png")
+        } finally {
+            resolver.delete(a, null, null)
+            resolver.delete(b, null, null)
+        }
+    }
+
+    @Test
     fun tapOnPhotoTogglesFullscreen() {
         val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
         val uri = insertTestImage("FullA.png", System.currentTimeMillis())
