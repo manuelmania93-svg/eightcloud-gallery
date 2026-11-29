@@ -28,7 +28,7 @@ android {
         // Semantic version. Every merge intended to produce a release bumps this (minor
         // for features, patch for fixes); the publish job skips cleanly when the tag
         // exists, so merges without a bump intentionally publish nothing.
-        versionName "0.16.0"
+        versionName "0.16.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "TELEGRAM_API_ID", javaLiteral(System.getenv('TELEGRAM_API_ID') ?: '')
         buildConfigField "String", "TELEGRAM_API_HASH", javaLiteral(System.getenv('TELEGRAM_API_HASH') ?: '')

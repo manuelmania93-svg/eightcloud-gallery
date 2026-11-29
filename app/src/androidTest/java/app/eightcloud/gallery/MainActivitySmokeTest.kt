@@ -239,6 +239,45 @@ class MainActivitySmokeTest {
     }
 
     @Test
+    fun viewModeSliderShowsDateBubble() {
+        val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
+        val now = System.currentTimeMillis()
+        val uris = (0 until 14).map { insertTestImage("SliderImg$it.png", now - it * 1000L) }
+        fun shot(name: String) {
+            val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
+            ua.executeShellCommand("mkdir -p /sdcard/8cg-ui").close()
+            java.io.FileInputStream(ua.executeShellCommand("touch /sdcard/8cg-ui/.nomedia").fileDescriptor).use { it.readBytes() }
+            val pfd = ua.executeShellCommand("screencap -p /sdcard/8cg-ui/$name")
+            java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+            pfd.close()
+        }
+        try {
+            composeRule.activityRule.scenario.onActivity { activity ->
+                ViewModelProvider(activity)[GalleryViewModel::class.java].loadMedia()
+            }
+            composeRule.waitUntil(timeoutMillis = 20000) {
+                composeRule.onAllNodesWithText("View").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("View").performClick()
+            composeRule.waitUntil(timeoutMillis = 20000) {
+                composeRule.onAllNodesWithTag("viewSliderTrack").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("viewSliderTrack").performTouchInput {
+                down(androidx.compose.ui.geometry.Offset(centerX, height * 0.2f))
+                moveTo(androidx.compose.ui.geometry.Offset(centerX, height * 0.5f))
+            }
+            composeRule.waitUntil(timeoutMillis = 10000) {
+                composeRule.onAllNodesWithTag("viewSliderBubble").fetchSemanticsNodes().isNotEmpty()
+            }
+            Thread.sleep(800)
+            shot("ui-view-slider.png")
+            composeRule.onNodeWithTag("viewSliderTrack").performTouchInput { up() }
+        } finally {
+            uris.forEach { resolver.delete(it, null, null) }
+        }
+    }
+
+    @Test
     fun tapOnPhotoTogglesFullscreen() {
         val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
         val uri = insertTestImage("FullA.png", System.currentTimeMillis())
