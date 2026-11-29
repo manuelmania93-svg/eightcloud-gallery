@@ -2,4 +2,5 @@
 <paths>
     <cache-path name="shared" path="shared/" />
     <external-path name="ext" path="." />
+    <cache-path name="updates" path="updates/" />
 </paths>

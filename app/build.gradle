@@ -17,16 +17,42 @@ android {
         applicationId "app.eightcloud.gallery"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "0.14.2-m2-pre"
+        // CI stamps versionCode from the Actions run number (-PeightcloudVersionCode=N)
+        // so every published build is strictly newer - the in-app updater compares
+        // versionCode, not versionName. max() with the source floor matters: if CI run
+        // numbering ever resets (workflow recreated, repo forked), raising this floor
+        // above the last published versionCode keeps updates flowing instead of stalling
+        // below the installed base (installed builds up to v0.14.1-m2-pre carry code 1).
+        def stampedVersionCode = (project.findProperty('eightcloudVersionCode') ?: '0') as int
+        versionCode Math.max(stampedVersionCode, 2)
+        // Semantic version. Every merge intended to produce a release bumps this (minor
+        // for features, patch for fixes); the publish job skips cleanly when the tag
+        // exists, so merges without a bump intentionally publish nothing.
+        versionName "0.15.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "String", "TELEGRAM_API_ID", javaLiteral(System.getenv('TELEGRAM_API_ID') ?: '')
         buildConfigField "String", "TELEGRAM_API_HASH", javaLiteral(System.getenv('TELEGRAM_API_HASH') ?: '')
     }
 
+    signingConfigs {
+        if (System.getenv("EIGHTCLOUD_KEYSTORE_PATH")) {
+            stable {
+                storeFile file(System.getenv("EIGHTCLOUD_KEYSTORE_PATH"))
+                storePassword System.getenv("EIGHTCLOUD_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("EIGHTCLOUD_KEY_ALIAS")
+                keyPassword System.getenv("EIGHTCLOUD_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
+            // When CI restores the stable key, the debug variant (the shipped package
+            // app.eightcloud.gallery.debug) is signed with it; local builds keep the
+            // per-machine debug key.
+            if (System.getenv("EIGHTCLOUD_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.stable
+            }
         }
         release {
             minifyEnabled false
@@ -89,12 +115,15 @@ dependencies {
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.13'
+    // Real org.json on the JVM so the update-manifest parser is unit-testable.
+    testImplementation 'org.json:json:20240303'
 
     androidTestImplementation platform('androidx.compose:compose-bom:2024.06.00')
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test:rules:1.6.1'
     androidTestImplementation 'androidx.test:runner:1.6.1'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
     debugImplementation 'androidx.compose.ui:ui-tooling'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
 }
