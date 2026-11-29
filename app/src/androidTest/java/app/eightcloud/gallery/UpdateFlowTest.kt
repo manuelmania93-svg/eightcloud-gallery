@@ -5,7 +5,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -209,7 +209,7 @@ class UpdateFlowTest {
         assertEquals("fixture A is versionCode 2", 2L, installedBefore)
 
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        composeRule.onNodeWithContentDescription("Settings").performClick()
+        composeRule.onNodeWithText("Settings").performClick()
         shot("settings-opened")
         try {
             waitTag("update_check")
