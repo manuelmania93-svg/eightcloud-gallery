@@ -204,6 +204,15 @@ class MainActivitySmokeTest {
 
     @Test
     fun tapOnPhotoTogglesFullscreen() {
+        fun names(): String {
+            val r = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
+            val out = StringBuilder()
+            r.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media.DISPLAY_NAME), null, null, null)?.use { c ->
+                while (c.moveToNext()) out.append(c.getString(0)).append(',')
+            }
+            return out.toString()
+        }
+        val before = names()
         val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
         val uri = insertTestImage("FullA.png", System.currentTimeMillis())
         fun shot(name: String) {
@@ -245,7 +254,9 @@ class MainActivitySmokeTest {
             Thread.sleep(1000)
             shot("ui-fullscreen-2-bars-back.png")
         } finally {
-            resolver.delete(uri, null, null)
+            val n = resolver.delete(uri, null, null)
+            val after = names()
+            throw AssertionError("DIAG before=[$before] deleted=$n after=[$after]")
         }
     }
 
