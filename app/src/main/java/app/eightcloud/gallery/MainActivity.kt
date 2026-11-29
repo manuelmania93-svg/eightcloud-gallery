@@ -40,10 +40,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Settings
 import app.eightcloud.gallery.ui.AlbumsScreen
+import app.eightcloud.gallery.ui.CollectionScreen
 import app.eightcloud.gallery.ui.DocumentsScreen
 import app.eightcloud.gallery.ui.DuplicatesScreen
 import app.eightcloud.gallery.ui.EditScreen
@@ -213,6 +215,17 @@ fun EightCloudApp() {
                         if (screen != Screen.VIEWER) {
                             androidx.compose.material3.NavigationBar {
                                 NavigationBarItem(
+                                    selected = screen == Screen.COLLECTION,
+                                    onClick = { viewModel.openCollection() },
+                                    icon = {
+                                        androidx.compose.material3.Icon(
+                                            androidx.compose.material.icons.Icons.Filled.ViewModule,
+                                            contentDescription = "View mode"
+                                        )
+                                    },
+                                    label = { Text("View") }
+                                )
+                                NavigationBarItem(
                                     selected = screen == Screen.GRID,
                                     onClick = { viewModel.backToGrid() },
                                     icon = {
@@ -264,6 +277,7 @@ fun EightCloudApp() {
                         modifier = Modifier.padding(navPadding)
                     ) {
                         when (screen) {
+                            Screen.COLLECTION -> CollectionScreen(viewModel)
                             Screen.GRID -> GridScreen(viewModel)
                             Screen.VIEWER -> ViewerScreen(viewModel)
                             Screen.ALBUMS -> AlbumsScreen(viewModel)

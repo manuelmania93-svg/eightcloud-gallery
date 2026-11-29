@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class ThemeMode { CLOUD_SKY, SYSTEM, LIGHT, DARK }
-enum class Screen { GRID, VIEWER, SETTINGS, BACKUP, ALBUMS, TRASH, DUPLICATES, RESTORE, STORAGE_STATS, CLEANUP, SLIDESHOW, SECURE, EDIT, MAP, DOCUMENTS }
+enum class Screen { COLLECTION, GRID, VIEWER, SETTINGS, BACKUP, ALBUMS, TRASH, DUPLICATES, RESTORE, STORAGE_STATS, CLEANUP, SLIDESHOW, SECURE, EDIT, MAP, DOCUMENTS }
 enum class StatusFilter { ALL, BACKED_UP, PENDING, CLOUD_ONLY }
 
 data class SmartAlbum(val key: String, val title: String, val count: Int)
@@ -951,6 +951,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
 
     fun openSlideshow() { _screen.value = Screen.SLIDESHOW }
     fun openAlbums() { _screen.value = Screen.ALBUMS }
+    fun openCollection() { _screen.value = Screen.COLLECTION }
     fun openTrash() { _screen.value = Screen.TRASH }
     fun openDuplicates() { _screen.value = Screen.DUPLICATES }
     fun openRestore() { _screen.value = Screen.RESTORE }
