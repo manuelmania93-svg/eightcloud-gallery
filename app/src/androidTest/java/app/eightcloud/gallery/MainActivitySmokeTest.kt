@@ -207,15 +207,13 @@ class MainActivitySmokeTest {
         val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
         val uri = insertTestImage("FullA.png", System.currentTimeMillis())
         fun shot(name: String) {
-            val bmp = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-            val cv = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, name)
-                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/8cg-ui")
-            }
-            resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv)?.let { u ->
-                resolver.openOutputStream(u)?.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            }
+            // screencap writes straight to /sdcard (no MediaStore row, so the other tests' grid stays clean
+            // and the file survives the app uninstall that ends connectedDebugAndroidTest).
+            val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
+            ua.executeShellCommand("mkdir -p /sdcard/8cg-ui").close()
+            val pfd = ua.executeShellCommand("screencap -p /sdcard/8cg-ui/$name")
+            java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+            pfd.close()
         }
         try {
             composeRule.activityRule.scenario.onActivity { activity ->
