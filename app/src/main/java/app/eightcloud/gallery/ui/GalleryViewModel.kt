@@ -888,7 +888,10 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
 
     private class RenamingNeedsConsent : Exception()
 
+    private var viewerReturnsToCollection = false
+
     fun openViewer(index: Int) {
+        viewerReturnsToCollection = _screen.value == Screen.COLLECTION
         _viewerStartIndex.value = index.coerceAtLeast(0)
         _screen.value = Screen.VIEWER
     }
@@ -1153,7 +1156,8 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     fun openBackup() { _screen.value = Screen.BACKUP }
 
     fun backToGrid() {
-        _screen.value = Screen.GRID
+        _screen.value = if (_screen.value == Screen.VIEWER && viewerReturnsToCollection) Screen.COLLECTION else Screen.GRID
+        viewerReturnsToCollection = false
         // Cheap sync-back: cleanup mode marks trash without refreshing.
         refreshTrashItems()
         applyView()

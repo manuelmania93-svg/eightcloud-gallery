@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -213,7 +214,20 @@ fun EightCloudApp() {
                 androidx.compose.material3.Scaffold(
                     bottomBar = {
                         if (screen != Screen.VIEWER) {
-                            androidx.compose.material3.NavigationBar {
+                          // Floating translucent pill like the reference gallery.
+                          androidx.compose.material3.Surface(
+                            modifier = Modifier
+                                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)
+                                .navigationBarsPadding(),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f),
+                            tonalElevation = 3.dp,
+                            shadowElevation = 6.dp
+                          ) {
+                            androidx.compose.material3.NavigationBar(
+                                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
+                            ) {
                                 NavigationBarItem(
                                     selected = screen == Screen.COLLECTION,
                                     onClick = { viewModel.openCollection() },
@@ -270,8 +284,10 @@ fun EightCloudApp() {
                                     label = { Text("Settings") }
                                 )
                             }
+                          }
                         }
-                    }
+                    },
+                    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background
                 ) { navPadding ->
                     androidx.compose.foundation.layout.Box(
                         modifier = Modifier.padding(navPadding)
