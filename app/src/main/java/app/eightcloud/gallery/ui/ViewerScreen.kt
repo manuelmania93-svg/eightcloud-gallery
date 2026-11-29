@@ -31,6 +31,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,6 +53,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -110,43 +113,22 @@ fun ViewerScreen(viewModel: GalleryViewModel) {
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-    ) {
-        if (showChrome) TopAppBar(
-            title = {
-                Text(
-                    text = currentItem.name,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = { viewModel.backToGrid() }) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-                }
-            },
-            actions = {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val statusById by viewModel.statusById.collectAsState()
-                val featureToggles by viewModel.featureToggles.collectAsState()
-                val sharing by viewModel.sharing.collectAsState()
-                val scope = androidx.compose.runtime.rememberCoroutineScope()
-                val itemStatus = statusById[currentItem.id]
-                val hasCloudCopy = itemStatus == app.eightcloud.gallery.backup.BackupEntry.BACKED_UP ||
-                    itemStatus == app.eightcloud.gallery.backup.BackupEntry.CLOUD_ONLY
-                val cloudOnlyHidden = itemStatus == app.eightcloud.gallery.backup.BackupEntry.CLOUD_ONLY &&
-                    featureToggles["feat_cloud_share"] == false
-                if (!currentItem.isVideo) {
-                    IconButton(onClick = { viewModel.openEdit(currentItem) }) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Edit", tint = Color.White)
-                    }
-                }
-                if (!cloudOnlyHidden) IconButton(
-                    enabled = !sharing,
-                    onClick = {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val statusById by viewModel.statusById.collectAsState()
+    val featureToggles by viewModel.featureToggles.collectAsState()
+    val sharing by viewModel.sharing.collectAsState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val itemStatus = statusById[currentItem.id]
+    val cloudOnly = itemStatus == app.eightcloud.gallery.backup.BackupEntry.CLOUD_ONLY
+    val cloudOnlyHidden = cloudOnly && featureToggles["feat_cloud_share"] == false
+    val bucketCounts by viewModel.bucketCounts.collectAsState()
+    var menuAnchor by remember { mutableStateOf(0) } // 0 closed, 1 top bar, 2 bottom bar
+    var menuPage by remember { mutableStateOf("main") }
+    var albumPicker by remember { mutableStateOf<String?>(null) } // "copy" | "move"
+    var renameSignal by remember { mutableStateOf(0) }
+    val toast = { msg: String -> android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show() }
+
+    val doShare: () -> Unit = {
                         val cloudOnly = itemStatus == app.eightcloud.gallery.backup.BackupEntry.CLOUD_ONLY
                         if (!cloudOnly) {
                             // Local copy: share straight from MediaStore.
@@ -175,29 +157,116 @@ fun ViewerScreen(viewModel: GalleryViewModel) {
                                 }
                             )
                         }
+    }
+    val doTrash: () -> Unit = {
+        viewModel.trashIds(setOf(currentItem.id))
+        viewModel.backToGrid()
+    }
+    val doSlideshow: () -> Unit = { viewModel.openSlideshow() }
+
+    @Composable
+    fun overflow(id: Int) {
+        Box {
+            IconButton(onClick = { menuPage = "main"; menuAnchor = id }) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "More options", tint = Color.White)
+            }
+            androidx.compose.material3.DropdownMenu(expanded = menuAnchor == id, onDismissRequest = { menuAnchor = 0 }) {
+                val local = !cloudOnly
+                when (menuPage) {
+                    "copy" -> {
+                        androidx.compose.material3.DropdownMenuItem(text = { Text("Copy to...") }, onClick = { menuAnchor = 0; albumPicker = "copy" })
+                        androidx.compose.material3.DropdownMenuItem(text = { Text("Move to...") }, onClick = { menuAnchor = 0; albumPicker = "move" })
                     }
-                ) {
-                    Icon(
-                        Icons.Filled.Share,
-                        contentDescription = if (itemStatus == app.eightcloud.gallery.backup.BackupEntry.CLOUD_ONLY) "Share cloud copy" else "Share",
-                        tint = if (sharing) Color.Gray else Color.White
+                    "rotate" -> {
+                        listOf("Rotate left" to 270, "Rotate right" to 90, "Rotate 180" to 180).forEach { (label, deg) ->
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("$label (saves a copy)") }, onClick = {
+                                menuAnchor = 0
+                                scope.launch {
+                                    val ok = ViewerActions.rotateCopy(context, currentItem, deg)
+                                    toast(if (ok != null) "Rotated copy saved" else "Rotate failed")
+                                    if (ok != null) viewModel.loadMedia()
+                                }
+                            })
+                        }
+                    }
+                    else -> {
+                        if (local) androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Copy / Move  >") }, onClick = { menuPage = "copy" })
+                        if (local && !currentItem.isVideo) androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Rotate  >") }, onClick = { menuPage = "rotate" })
+                        if (!currentItem.isVideo) androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Edit") }, onClick = { menuAnchor = 0; viewModel.openEdit(currentItem) })
+                        if (local) androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Rename") }, onClick = { menuAnchor = 0; showInfo = true; renameSignal++ })
+                        if (local && !currentItem.isVideo) androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Set as") }, onClick = { menuAnchor = 0; ViewerActions.setAs(context, currentItem) })
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Info panel") }, onClick = { menuAnchor = 0; showInfo = !showInfo })
+                    }
+                }
+            }
+        }
+    }
+
+    albumPicker?.let { mode ->
+        var newAlbum by remember { mutableStateOf("") }
+        val close = { albumPicker = null }
+        val run: (String) -> Unit = { album ->
+            close()
+            scope.launch {
+                val out = ViewerActions.copyToAlbum(context, currentItem, album)
+                if (out == null) toast("Copy failed")
+                else {
+                    if (mode == "move") { viewModel.trashIds(setOf(currentItem.id)); toast("Moved (original is in Trash)") }
+                    else toast("Copied")
+                    viewModel.loadMedia()
+                }
+            }
+        }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = close,
+            title = { Text(if (mode == "move") "Move to album" else "Copy to album") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    bucketCounts.keys.sorted().forEach { b ->
+                        Text(b, modifier = Modifier.fillMaxWidth().clickable { run(b) }.padding(vertical = 10.dp))
+                    }
+                    androidx.compose.material3.OutlinedTextField(
+                        value = newAlbum, onValueChange = { newAlbum = it },
+                        label = { Text("New album") }, singleLine = true
                     )
                 }
-                if (itemStatus != app.eightcloud.gallery.backup.BackupEntry.CLOUD_ONLY) {
-                    IconButton(onClick = {
-                        viewModel.trashIds(setOf(currentItem.id))
-                        viewModel.backToGrid()
-                    }) {
-                        Icon(
-                            Icons.Filled.DeleteOutline,
-                            contentDescription = "Move to trash",
-                            tint = Color.White
-                        )
-                    }
+            },
+            confirmButton = {
+                TextButton(enabled = newAlbum.isNotBlank(), onClick = { run(newAlbum) }) { Text("Use new album") }
+            },
+            dismissButton = { TextButton(onClick = close) { Text("Cancel") } }
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
+        if (showChrome) TopAppBar(
+            title = { Text(text = currentItem.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            navigationIcon = {
+                IconButton(onClick = { viewModel.backToGrid() }) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                }
+            },
+            actions = {
+                IconButton(onClick = doSlideshow) {
+                    Icon(Icons.Filled.PlayCircleOutline, contentDescription = "Slideshow", tint = Color.White)
+                }
+                if (!cloudOnly) IconButton(onClick = doTrash) {
+                    Icon(Icons.Filled.DeleteOutline, contentDescription = "Move to trash", tint = Color.White)
                 }
                 IconButton(onClick = { showInfo = !showInfo }) {
                     Icon(Icons.Filled.Info, contentDescription = "Info", tint = Color.White)
                 }
+                overflow(1)
             },
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = Color.Black,
@@ -221,6 +290,7 @@ fun ViewerScreen(viewModel: GalleryViewModel) {
                 InfoPanel(
                     viewModel = viewModel,
                     item = currentItem,
+                    renameSignal = renameSignal,
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
@@ -230,18 +300,35 @@ fun ViewerScreen(viewModel: GalleryViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             val isFav = favorites.contains(currentItem.id)
+            IconButton(onClick = doSlideshow) {
+                Icon(Icons.Filled.PlayCircleOutline, contentDescription = "Slideshow", tint = Color.White)
+            }
+            if (!cloudOnly) IconButton(onClick = doTrash) {
+                Icon(Icons.Filled.DeleteOutline, contentDescription = "Move to trash", tint = Color.White)
+            }
+            IconButton(onClick = { showInfo = !showInfo }) {
+                Icon(Icons.Filled.Info, contentDescription = "Info", tint = Color.White)
+            }
+            if (!cloudOnlyHidden) IconButton(enabled = !sharing, onClick = doShare) {
+                Icon(
+                    Icons.Filled.Share,
+                    contentDescription = if (cloudOnly) "Share cloud copy" else "Share",
+                    tint = if (sharing) Color.Gray else Color.White
+                )
+            }
             IconButton(onClick = { viewModel.toggleFavorite(currentItem.id) }) {
                 Icon(
                     imageVector = if (isFav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription = if (isFav) "Remove favorite" else "Add favorite",
-                    tint = if (isFav) Color(0xFFE2557A) else Color.White,
-                    modifier = Modifier.size(36.dp)
+                    tint = if (isFav) Color(0xFFE2557A) else Color.White
                 )
             }
+            overflow(2)
         }
     }
 }
@@ -372,11 +459,12 @@ private fun VideoPage(item: MediaItem, isActive: Boolean, onEnded: () -> Unit = 
 }
 
 @Composable
-private fun InfoPanel(viewModel: GalleryViewModel, item: MediaItem, modifier: Modifier = Modifier) {
+private fun InfoPanel(viewModel: GalleryViewModel, item: MediaItem, renameSignal: Int = 0, modifier: Modifier = Modifier) {
     val details by produceState<MediaDetails?>(initialValue = null, item.id) {
         value = viewModel.loadDetails(item)
     }
     var showRename by remember(item.id) { mutableStateOf(false) }
+    LaunchedEffect(renameSignal) { if (renameSignal > 0) showRename = true }
     val context = LocalContext.current
     val writeConsent = rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
