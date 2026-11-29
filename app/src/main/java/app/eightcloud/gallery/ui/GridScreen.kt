@@ -102,6 +102,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.eightcloud.gallery.data.DetailsLoader
 import app.eightcloud.gallery.data.MediaItem
+import app.eightcloud.gallery.data.UpdateState
 import app.eightcloud.gallery.data.MediaSort
 import app.eightcloud.gallery.backup.BackupEntry
 import app.eightcloud.gallery.data.SortField
@@ -176,6 +177,7 @@ fun GridScreen(viewModel: GalleryViewModel) {
     }
     val favorites by viewModel.favorites.collectAsState()
     val statusById by viewModel.statusById.collectAsState()
+    val updateState by viewModel.updateState.collectAsState()
     val splitIds by viewModel.splitIds.collectAsState()
     val bucketFilter by viewModel.bucketFilter.collectAsState()
     val smartFilter by viewModel.smartFilter.collectAsState()
@@ -355,6 +357,21 @@ fun GridScreen(viewModel: GalleryViewModel) {
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 }
+            }
+            when (val state = updateState) {
+                is UpdateState.Available -> updateBanner(
+                    "Update available: ${state.info.versionName}. Tap to download.",
+                    "update_banner_available"
+                ) { viewModel.downloadUpdate() }
+                is UpdateState.Downloading -> updateBanner(
+                    "Downloading update... ${state.percent}%",
+                    "update_banner_downloading"
+                ) {}
+                is UpdateState.ReadyToInstall -> updateBanner(
+                    "Update ready. Tap to install.",
+                    "update_banner_ready"
+                ) { viewModel.installUpdate() }
+                else -> {}
             }
             StatusFilterRow(
                 selected = statusFilter,
@@ -1143,6 +1160,24 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelMedium,
             color = if (selected) MaterialTheme.colorScheme.onPrimary
             else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun updateBanner(text: String, tag: String, onClick: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .testTag(tag)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
         )
     }
 }

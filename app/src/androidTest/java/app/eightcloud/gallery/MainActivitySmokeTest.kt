@@ -202,6 +202,55 @@ class MainActivitySmokeTest {
         }
     }
 
+    @Test
+    fun tapOnPhotoTogglesFullscreen() {
+        val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
+        val uri = insertTestImage("FullA.png", System.currentTimeMillis())
+        fun shot(name: String) {
+            // screencap writes straight to /sdcard (no MediaStore row, so the other tests' grid stays clean
+            // and the file survives the app uninstall that ends connectedDebugAndroidTest).
+            val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
+            ua.executeShellCommand("mkdir -p /sdcard/8cg-ui").close()
+            // .nomedia keeps the media scanner from listing the screenshots as gallery photos
+            java.io.FileInputStream(ua.executeShellCommand("touch /sdcard/8cg-ui/.nomedia").fileDescriptor).use { it.readBytes() }
+            val pfd = ua.executeShellCommand("screencap -p /sdcard/8cg-ui/$name")
+            java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+            pfd.close()
+        }
+        try {
+            composeRule.activityRule.scenario.onActivity { activity ->
+                ViewModelProvider(activity)[GalleryViewModel::class.java].loadMedia()
+            }
+            composeRule.waitUntil(timeoutMillis = 15000) {
+                composeRule.onAllNodesWithContentDescription("FullA.png").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithContentDescription("FullA.png").performClick()
+            composeRule.waitUntil(timeoutMillis = 5000) {
+                composeRule.onAllNodesWithContentDescription("Add favorite").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.waitForIdle()
+            shot("ui-fullscreen-0-bars.png")
+            // One tap on the photo hides the top bar and the favorite row.
+            composeRule.onNodeWithContentDescription("FullA.png").performClick()
+            composeRule.waitUntil(timeoutMillis = 5000) {
+                composeRule.onAllNodesWithContentDescription("Add favorite").fetchSemanticsNodes().isEmpty() &&
+                    composeRule.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isEmpty()
+            }
+            Thread.sleep(1000)
+            shot("ui-fullscreen-1-only-picture.png")
+            // Another tap brings them back.
+            composeRule.onNodeWithContentDescription("FullA.png").performClick()
+            composeRule.waitUntil(timeoutMillis = 5000) {
+                composeRule.onAllNodesWithContentDescription("Add favorite").fetchSemanticsNodes().isNotEmpty() &&
+                    composeRule.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()
+            }
+            Thread.sleep(1000)
+            shot("ui-fullscreen-2-bars-back.png")
+        } finally {
+            resolver.delete(uri, null, null)
+        }
+    }
+
     private fun insertTestImage(displayName: String, dateTakenMs: Long): Uri {
         val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
         val values = ContentValues().apply {
