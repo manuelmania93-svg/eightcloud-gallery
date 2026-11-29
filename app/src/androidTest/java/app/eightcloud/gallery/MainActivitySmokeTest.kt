@@ -217,10 +217,10 @@ class MainActivitySmokeTest {
             Thread.sleep(3000)
             shot("ui-view-mode-start.png")
             composeRule.waitUntil(timeoutMillis = 15000) {
-                composeRule.onAllNodesWithContentDescription("View mode").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText("View").fetchSemanticsNodes().isNotEmpty()
             }
             shot("ui-view-mode-before-click.png")
-            composeRule.onNodeWithContentDescription("View mode").performClick()
+            composeRule.onNodeWithText("View").performClick()
             Thread.sleep(1500)
             shot("ui-view-mode-after-click.png")
             composeRule.waitUntil(timeoutMillis = 10000) {
