@@ -240,6 +240,22 @@ class MainActivitySmokeTest {
             }
             Thread.sleep(1000)
             shot("ui-fullscreen-2-bars-back.png")
+            // Overflow menu: top and bottom bar both carry it (the reference viewer has both).
+            composeRule.onAllNodesWithContentDescription("More options")[1].performClick()
+            composeRule.waitUntil(timeoutMillis = 5000) {
+                composeRule.onAllNodesWithText("Rename").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Set as").assertIsDisplayed()
+            composeRule.onNodeWithText("Info panel").assertIsDisplayed()
+            Thread.sleep(500)
+            shot("ui-viewer-menu-main.png")
+            composeRule.onNodeWithText("Copy / Move", substring = true).performClick()
+            composeRule.waitUntil(timeoutMillis = 5000) {
+                composeRule.onAllNodesWithText("Copy to...").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Move to...").assertIsDisplayed()
+            Thread.sleep(500)
+            shot("ui-viewer-menu-copy.png")
         } finally {
             resolver.delete(uri, null, null)
         }
