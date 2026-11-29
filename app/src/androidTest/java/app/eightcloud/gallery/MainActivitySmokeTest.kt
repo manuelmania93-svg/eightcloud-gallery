@@ -214,10 +214,15 @@ class MainActivitySmokeTest {
             composeRule.activityRule.scenario.onActivity { activity ->
                 ViewModelProvider(activity)[GalleryViewModel::class.java].loadMedia()
             }
+            Thread.sleep(3000)
+            shot("ui-view-mode-start.png")
             composeRule.waitUntil(timeoutMillis = 15000) {
                 composeRule.onAllNodesWithContentDescription("View mode").fetchSemanticsNodes().isNotEmpty()
             }
+            shot("ui-view-mode-before-click.png")
             composeRule.onNodeWithContentDescription("View mode").performClick()
+            Thread.sleep(1500)
+            shot("ui-view-mode-after-click.png")
             composeRule.waitUntil(timeoutMillis = 10000) {
                 composeRule.onAllNodesWithText("This month").fetchSemanticsNodes().isNotEmpty()
             }
