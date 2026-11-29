@@ -21,6 +21,8 @@ cleanup() {
     case "$f" in /data/local/tmp/uf-*) ;; *) continue;; esac
     timeout 30 adb -s emulator-5554 pull "$f" update-evidence/ || true
   done
+  # UI screenshots written by the smoke tests via screencap (no MediaStore rows).
+  timeout 60 adb -s emulator-5554 pull /sdcard/8cg-ui/. update-evidence/ || true
   # Trace files live in the app's internal files dir; copy out one by one via run-as
   # (app uid) - tar is not guaranteed on the API 29 image.
   for f in $(adb -s emulator-5554 exec-out run-as app.eightcloud.gallery.debug ls files/update-evidence/ 2>/dev/null | tr -d '\r'); do
