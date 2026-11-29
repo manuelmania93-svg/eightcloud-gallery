@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
@@ -88,12 +89,33 @@ fun ViewerScreen(viewModel: GalleryViewModel) {
     )
     val currentItem = items.getOrNull(pagerState.currentPage) ?: items.first()
 
+    // One tap on a photo hides the top bar, the favorite row and the system bars so only
+    // the picture shows; another tap brings them back. Videos always keep their bars.
+    var fullscreen by remember { mutableStateOf(false) }
+    val showChrome = !fullscreen || currentItem.isVideo
+    val viewerContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(showChrome) {
+        val window = (viewerContext as? android.app.Activity)?.window ?: return@LaunchedEffect
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        if (!showChrome) {
+            controller.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        } else controller.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            (viewerContext as? android.app.Activity)?.window?.let {
+                androidx.core.view.WindowCompat.getInsetsController(it, it.decorView).show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        TopAppBar(
+        if (showChrome) TopAppBar(
             title = {
                 Text(
                     text = currentItem.name,
@@ -192,7 +214,7 @@ fun ViewerScreen(viewModel: GalleryViewModel) {
                 if (item.isVideo) {
                     VideoPage(item, isActive = pagerState.currentPage == page)
                 } else {
-                    PhotoPage(item)
+                    PhotoPage(item, onTap = { fullscreen = !fullscreen })
                 }
             }
             if (showInfo) {
@@ -204,7 +226,7 @@ fun ViewerScreen(viewModel: GalleryViewModel) {
             }
         }
 
-        Row(
+        if (showChrome) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
@@ -225,13 +247,14 @@ fun ViewerScreen(viewModel: GalleryViewModel) {
 }
 
 @Composable
-private fun PhotoPage(item: MediaItem) {
+private fun PhotoPage(item: MediaItem, onTap: () -> Unit = {}) {
     var scale by remember { mutableStateOf(1f) }
     var offsetX by remember { mutableStateOf(0f) }
     var offsetY by remember { mutableStateOf(0f) }
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { onTap() } }
             .pointerInput(Unit) {
                 // Only consume gestures while zoomed or when pinching (2+ pointers);
                 // single-finger swipes at 1x must stay unconsumed so the pager pages.
