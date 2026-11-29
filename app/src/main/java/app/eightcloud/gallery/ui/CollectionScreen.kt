@@ -1,5 +1,6 @@
 package app.eightcloud.gallery.ui
 
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
