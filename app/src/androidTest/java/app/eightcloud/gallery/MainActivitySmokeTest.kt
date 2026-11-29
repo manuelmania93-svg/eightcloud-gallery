@@ -211,6 +211,8 @@ class MainActivitySmokeTest {
             // and the file survives the app uninstall that ends connectedDebugAndroidTest).
             val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
             ua.executeShellCommand("mkdir -p /sdcard/8cg-ui").close()
+            // .nomedia keeps the media scanner from listing the screenshots as gallery photos
+            java.io.FileInputStream(ua.executeShellCommand("touch /sdcard/8cg-ui/.nomedia").fileDescriptor).use { it.readBytes() }
             val pfd = ua.executeShellCommand("screencap -p /sdcard/8cg-ui/$name")
             java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
             pfd.close()
