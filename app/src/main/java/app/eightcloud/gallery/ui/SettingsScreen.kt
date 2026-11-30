@@ -82,7 +82,7 @@ fun SettingsScreen(viewModel: GalleryViewModel) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CloudTopAppBar(
                 title = { Text("Settings") },
                 navigationIcon = {
                     IconButton(onClick = { viewModel.backToGrid() }) {

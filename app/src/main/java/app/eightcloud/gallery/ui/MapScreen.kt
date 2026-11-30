@@ -40,7 +40,7 @@ fun MapScreen(viewModel: GalleryViewModel, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CloudTopAppBar(
                 title = { Text("Map (${geoItems.size} photos" + (if (geoScanning) ", scanning..." else "") + ")") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

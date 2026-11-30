@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -111,12 +112,15 @@ fun CollectionScreen(viewModel: GalleryViewModel) {
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "title") {
-                Text(
-                    "Collection",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp)
-                )
+                CloudSky(Modifier.statusBarsPadding()) {
+                    Text(
+                        "Collection",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = androidx.compose.ui.graphics.Color(0xFF0A3A66),
+                        modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 16.dp)
+                    )
+                }
             }
             items(
                 entries,
@@ -187,7 +191,7 @@ private fun FastScrollSlider(
     var dragFrac by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var heightPx by remember { mutableIntStateOf(1) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val handlePx = with(density) { 44.dp.toPx() }
+    val handlePx = with(density) { 56.dp.toPx() }
     val headers = remember(entries) {
         entries.mapIndexedNotNull { i, e -> if (e is CollectionEntry.Header) Triple(i + 1, e.monthLabel, e.year) else null }
     }
@@ -216,8 +220,8 @@ private fun FastScrollSlider(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset { androidx.compose.ui.unit.IntOffset(0, (frac * travel).toInt()) }
-                .width(if (dragging) 14.dp else 8.dp)
-                .height(44.dp)
+                .width(if (dragging) 16.dp else 12.dp)
+                .height(56.dp)
                 .testTag("viewSliderHandle")
         ) {}
         // Wide invisible touch strip along the edge.

@@ -88,7 +88,7 @@ fun EditScreen(viewModel: GalleryViewModel, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CloudTopAppBar(
                 title = { Text("Edit") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

@@ -78,7 +78,7 @@ fun TrashScreen(viewModel: GalleryViewModel, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CloudTopAppBar(
                 title = { Text(if (selected.isEmpty()) "Trash" else "${selected.size} selected") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
