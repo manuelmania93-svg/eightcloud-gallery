@@ -220,28 +220,37 @@ private fun FastScrollSlider(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset { androidx.compose.ui.unit.IntOffset(-with(density) { 34.dp.roundToPx() }, (f * travel + handlePx / 4).toInt()) }
+                    .offset { androidx.compose.ui.unit.IntOffset(-with(density) { 52.dp.roundToPx() }, (f * travel + handlePx / 4).toInt()) }
                     .clickable { scope.launch { gridState.scrollToItem(h.first) } }
             ) { Text("${h.third}", modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall) }
         }
         androidx.compose.material3.Surface(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.primary,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp),
+            color = androidx.compose.ui.graphics.Color(0xFF2E86D4),
             shadowElevation = 4.dp,
             border = androidx.compose.foundation.BorderStroke(2.dp, androidx.compose.ui.graphics.Color.White),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset { androidx.compose.ui.unit.IntOffset(0, (frac * travel).toInt()) }
-                .width(if (dragging) 20.dp else 16.dp)
+                .width(if (dragging) 48.dp else 42.dp)
                 .height(56.dp)
                 .testTag("viewSliderHandle")
-        ) {}
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Filled.Cloud,
+                    contentDescription = null,
+                    tint = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+        }
         // Wide invisible touch strip along the edge.
         Box(
             Modifier
                 .align(Alignment.TopEnd)
                 .fillMaxHeight()
-                .width(40.dp)
+                .width(56.dp)
                 .testTag("viewSliderTrack")
                 .pointerInput(total) {
                     var lastIdx = -1
