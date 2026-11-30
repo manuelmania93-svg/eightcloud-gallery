@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
@@ -238,7 +240,7 @@ private fun FastScrollSlider(
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Filled.Cloud,
+                    Icons.Filled.Cloud,
                     contentDescription = null,
                     tint = androidx.compose.ui.graphics.Color.White,
                     modifier = Modifier.size(26.dp)
