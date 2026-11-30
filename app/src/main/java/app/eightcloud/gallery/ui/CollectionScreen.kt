@@ -249,7 +249,7 @@ private fun FastScrollSlider(
                         val t = travelState.value
                         dragFrac = ((y - handlePx / 2) / t).coerceIn(0f, 1f)
                         val idx = (dragFrac * (total - 1)).toInt()
-                        if (idx != lastIdx) { lastIdx = idx; gridState.requestScrollToItem(idx) }
+                        if (idx != lastIdx) { lastIdx = idx; scope.launch { gridState.scrollToItem(idx) } }
                     }
                     detectVerticalDragGestures(
                         onDragStart = { o -> dragging = true; lastIdx = -1; jump(o.y) },
