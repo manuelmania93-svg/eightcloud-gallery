@@ -185,7 +185,7 @@ private fun FastScrollSlider(
     modifier: Modifier = Modifier
 ) {
     val total = entries.size + 1
-    if (total < 12) return
+    if (total < 3) return
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var dragging by remember { mutableStateOf(false) }
     var dragFrac by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
@@ -203,6 +203,16 @@ private fun FastScrollSlider(
 
     Box(modifier.fillMaxHeight().width(56.dp).padding(vertical = 12.dp).onSizeChanged { heightPx = it.height }) {
         val travel = (heightPx - handlePx).coerceAtLeast(1f)
+        val travelState = androidx.compose.runtime.rememberUpdatedState(travel)
+        // Always-visible track so the slider can be found without touching the list.
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(end = 4.dp)
+                .width(4.dp)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), androidx.compose.foundation.shape.RoundedCornerShape(50))
+        )
         yearStarts.forEach { h ->
             val f = (h.first.toFloat() / (total - 1)).coerceIn(0f, 1f)
             androidx.compose.material3.Surface(
@@ -217,10 +227,12 @@ private fun FastScrollSlider(
         androidx.compose.material3.Surface(
             shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
             color = MaterialTheme.colorScheme.primary,
+            shadowElevation = 4.dp,
+            border = androidx.compose.foundation.BorderStroke(2.dp, androidx.compose.ui.graphics.Color.White),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset { androidx.compose.ui.unit.IntOffset(0, (frac * travel).toInt()) }
-                .width(if (dragging) 16.dp else 12.dp)
+                .width(if (dragging) 20.dp else 16.dp)
                 .height(56.dp)
                 .testTag("viewSliderHandle")
         ) {}
@@ -232,19 +244,18 @@ private fun FastScrollSlider(
                 .width(40.dp)
                 .testTag("viewSliderTrack")
                 .pointerInput(total) {
+                    var lastIdx = -1
+                    fun jump(y: Float) {
+                        val t = travelState.value
+                        dragFrac = ((y - handlePx / 2) / t).coerceIn(0f, 1f)
+                        val idx = (dragFrac * (total - 1)).toInt()
+                        if (idx != lastIdx) { lastIdx = idx; gridState.requestScrollToItem(idx) }
+                    }
                     detectVerticalDragGestures(
-                        onDragStart = { o ->
-                            dragging = true
-                            dragFrac = ((o.y - handlePx / 2) / travel).coerceIn(0f, 1f)
-                            scope.launch { gridState.scrollToItem((dragFrac * (total - 1)).toInt()) }
-                        },
+                        onDragStart = { o -> dragging = true; lastIdx = -1; jump(o.y) },
                         onDragEnd = { dragging = false },
                         onDragCancel = { dragging = false },
-                        onVerticalDrag = { change, _ ->
-                            change.consume()
-                            dragFrac = ((change.position.y - handlePx / 2) / travel).coerceIn(0f, 1f)
-                            scope.launch { gridState.scrollToItem((dragFrac * (total - 1)).toInt()) }
-                        }
+                        onVerticalDrag = { change, _ -> change.consume(); jump(change.position.y) }
                     )
                 }
         ) {}
