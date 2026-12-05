@@ -1,6 +1,12 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'com.google.devtools.ksp'
+}
+
+def javaLiteral = { String v ->
+    '"' + v.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\r', '\\r') + '"'
 }
 
 android {
@@ -11,14 +17,42 @@ android {
         applicationId "app.eightcloud.gallery"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "0.1.0"
+        // CI stamps versionCode from the Actions run number (-PeightcloudVersionCode=N)
+        // so every published build is strictly newer - the in-app updater compares
+        // versionCode, not versionName. max() with the source floor matters: if CI run
+        // numbering ever resets (workflow recreated, repo forked), raising this floor
+        // above the last published versionCode keeps updates flowing instead of stalling
+        // below the installed base (installed builds up to v0.14.1-m2-pre carry code 1).
+        def stampedVersionCode = (project.findProperty('eightcloudVersionCode') ?: '0') as int
+        versionCode Math.max(stampedVersionCode, 2)
+        // Semantic version. Every merge intended to produce a release bumps this (minor
+        // for features, patch for fixes); the publish job skips cleanly when the tag
+        // exists, so merges without a bump intentionally publish nothing.
+        versionName "0.16.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "String", "TELEGRAM_API_ID", javaLiteral(System.getenv('TELEGRAM_API_ID') ?: '')
+        buildConfigField "String", "TELEGRAM_API_HASH", javaLiteral(System.getenv('TELEGRAM_API_HASH') ?: '')
     }
 
+    signingConfigs {
+        if (System.getenv("EIGHTCLOUD_KEYSTORE_PATH")) {
+            stable {
+                storeFile file(System.getenv("EIGHTCLOUD_KEYSTORE_PATH"))
+                storePassword System.getenv("EIGHTCLOUD_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("EIGHTCLOUD_KEY_ALIAS")
+                keyPassword System.getenv("EIGHTCLOUD_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
+            // When CI restores the stable key, the debug variant (the shipped package
+            // app.eightcloud.gallery.debug) is signed with it; local builds keep the
+            // per-machine debug key.
+            if (System.getenv("EIGHTCLOUD_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.stable
+            }
         }
         release {
             minifyEnabled false
@@ -30,17 +64,17 @@ android {
     }
     kotlinOptions {
         jvmTarget = '17'
+        freeCompilerArgs += ['-Xskip-metadata-version-check']
     }
     buildFeatures {
         compose true
+        buildConfig true
     }
     testOptions {
         unitTests.returnDefaultValues = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion '1.5.14'
-    }
     packaging {
+        jniLibs { useLegacyPackaging = true }
         resources {
             excludes += '/META-INF/{AL2.0,LGPL2.1}'
         }
@@ -54,19 +88,42 @@ dependencies {
     implementation 'androidx.compose.ui:ui-tooling-preview'
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.material:material-icons-core'
+    implementation 'androidx.compose.material:material-icons-extended'
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-ui:1.4.1'
+    implementation 'org.osmdroid:osmdroid-android:6.1.20'
+    implementation 'com.google.mlkit:face-detection:16.1.7'
+    implementation 'com.google.mlkit:image-labeling:17.0.9'
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1'
+    implementation 'org.tensorflow:tensorflow-lite:2.14.0'
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.19.2'
     implementation 'androidx.activity:activity-compose:1.9.0'
+    implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.3'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.3'
     implementation 'io.coil-kt:coil-compose:2.6.0'
+    implementation 'io.coil-kt:coil-video:2.6.0'
     implementation 'androidx.exifinterface:exifinterface:1.3.7'
+    implementation 'io.github.tdlib-android:core:0.1.1'
+    implementation 'androidx.room:room-runtime:2.6.1'
+    implementation 'androidx.room:room-ktx:2.6.1'
+    ksp 'androidx.room:room-compiler:2.6.1'
+    implementation 'androidx.work:work-runtime-ktx:2.9.1'
+    implementation 'com.google.ai.edge.litertlm:litertlm-android:0.18.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
 
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.13'
+    // Real org.json on the JVM so the update-manifest parser is unit-testable.
+    testImplementation 'org.json:json:20240303'
 
     androidTestImplementation platform('androidx.compose:compose-bom:2024.06.00')
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test:rules:1.6.1'
     androidTestImplementation 'androidx.test:runner:1.6.1'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
     debugImplementation 'androidx.compose.ui:ui-tooling'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
 }
