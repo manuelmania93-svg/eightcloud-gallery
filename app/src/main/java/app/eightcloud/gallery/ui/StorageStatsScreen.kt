@@ -47,7 +47,7 @@ fun StorageStatsScreen(viewModel: GalleryViewModel, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CloudTopAppBar(
                 title = { Text("Storage") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

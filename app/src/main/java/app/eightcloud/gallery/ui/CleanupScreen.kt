@@ -57,7 +57,7 @@ fun CleanupScreen(viewModel: GalleryViewModel, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CloudTopAppBar(
                 title = { Text("Cleanup - ${index.coerceAtMost(queue.size)} of ${queue.size}") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

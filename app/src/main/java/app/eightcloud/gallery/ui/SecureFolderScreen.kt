@@ -93,7 +93,7 @@ fun SecureFolderScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CloudTopAppBar(
                 title = {
                     Text(
                         if (selected.isEmpty()) "Secure folder (${secureItems.size})"

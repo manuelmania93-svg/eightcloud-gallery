@@ -60,7 +60,7 @@ fun AlbumsScreen(viewModel: GalleryViewModel) {
         if (showPeople) viewModel.scanFaces()
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Albums") }) }) { innerPadding ->
+    Scaffold(topBar = { CloudTopAppBar(title = { Text("Albums") }) }) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

@@ -47,7 +47,7 @@ fun RestoreScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CloudTopAppBar(
                 title = { Text("Restore from cloud") },
                 navigationIcon = {
                     androidx.compose.material3.IconButton(onClick = onBack) {

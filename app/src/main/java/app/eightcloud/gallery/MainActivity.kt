@@ -40,6 +40,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Folder
@@ -237,7 +238,7 @@ fun EightCloudApp() {
                                             contentDescription = "View mode"
                                         )
                                     },
-                                    label = { Text("View") }
+                                    label = { Text("View", maxLines = 1, softWrap = false, fontSize = 11.sp) }
                                 )
                                 NavigationBarItem(
                                     selected = screen == Screen.GRID,
@@ -248,7 +249,7 @@ fun EightCloudApp() {
                                             contentDescription = "Photos"
                                         )
                                     },
-                                    label = { Text("Photos") }
+                                    label = { Text("Photos", maxLines = 1, softWrap = false, fontSize = 11.sp) }
                                 )
                                 NavigationBarItem(
                                     selected = screen == Screen.ALBUMS,
@@ -259,7 +260,7 @@ fun EightCloudApp() {
                                             contentDescription = "Albums"
                                         )
                                     },
-                                    label = { Text("Albums") }
+                                    label = { Text("Albums", maxLines = 1, softWrap = false, fontSize = 11.sp) }
                                 )
                                 NavigationBarItem(
                                     selected = screen == Screen.BACKUP,
@@ -270,7 +271,7 @@ fun EightCloudApp() {
                                             contentDescription = "Cloud"
                                         )
                                     },
-                                    label = { Text("Cloud") }
+                                    label = { Text("Cloud", maxLines = 1, softWrap = false, fontSize = 11.sp) }
                                 )
                                 NavigationBarItem(
                                     selected = screen == Screen.SETTINGS,
@@ -281,7 +282,7 @@ fun EightCloudApp() {
                                             contentDescription = "Settings"
                                         )
                                     },
-                                    label = { Text("Settings") }
+                                    label = { Text("Settings", maxLines = 1, softWrap = false, fontSize = 11.sp) }
                                 )
                             }
                           }

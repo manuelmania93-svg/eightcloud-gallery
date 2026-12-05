@@ -148,7 +148,7 @@ fun DocumentsScreen(onBack: () -> Unit) {
     }
 
     Scaffold(topBar = {
-        TopAppBar(
+        CloudTopAppBar(
             title = { Text("Documents") },
             navigationIcon = {
                 IconButton(onClick = onBack) {

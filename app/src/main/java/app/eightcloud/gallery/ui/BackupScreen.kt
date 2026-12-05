@@ -321,7 +321,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CloudTopAppBar(
                 title = { Text("Cloud backup") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
